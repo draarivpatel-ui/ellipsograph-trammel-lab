@@ -288,6 +288,26 @@ class OfflineStudioTests(unittest.TestCase):
         self.assertNotIn('Trammel of Archimedes exact ellipse-drawing geometry studio', html)
         self.assertIn('prefers-reduced-motion: reduce', html)
 
+    def test_social_preview_metadata_and_rgb_png_card_are_exact(self):
+        html = self.html
+        base_url = 'https' + '://aariv.xyz/ellipsograph-trammel-lab/'
+        image_url = base_url + 'docs/og-preview.png'
+        for tag in (
+            '<meta property="og:title" content="EllipsographLab - Trammel of Archimedes Geometry Kit">',
+            '<meta property="og:description" content="Offline trammel of Archimedes geometry studio and printable CAD kit with exact elliptic motion, interference-checked parts, and deterministic STL files.">',
+            '<meta property="og:url" content="' + base_url + '">',
+            '<meta property="og:image" content="' + image_url + '">',
+            '<meta name="twitter:card" content="summary_large_image">',
+            '<meta name="twitter:image" content="' + image_url + '">',
+        ):
+            self.assertIn(tag, html)
+        png = (PROJECT_ROOT / 'docs' / 'og-preview.png').read_bytes()
+        self.assertEqual(b'\x89PNG\r\n\x1a\n', png[:8])
+        self.assertEqual(1200, int.from_bytes(png[16:20], 'big'))
+        self.assertEqual(630, int.from_bytes(png[20:24], 'big'))
+        self.assertEqual(8, png[24])
+        self.assertEqual(2, png[25])
+
     def test_html_has_no_console_blocking_markup_error_obvious_to_static_check(self):
         self.assertLess(self.html.count('<script'), 2)
         self.assertIn("'use strict';", self.html)
