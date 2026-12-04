@@ -281,6 +281,13 @@ class OfflineStudioTests(unittest.TestCase):
                 self.assertNotIn(needle.lower(), html.lower())
         self.assertIn("connect-src 'none'", html)
 
+    def test_title_stands_alone_and_reduced_motion_is_honored(self):
+        html = self.html
+        self.assertNotIn('class="eyebrow"', html)
+        self.assertNotIn('class="tagline"', html)
+        self.assertNotIn('Trammel of Archimedes exact ellipse-drawing geometry studio', html)
+        self.assertIn('prefers-reduced-motion: reduce', html)
+
     def test_html_has_no_console_blocking_markup_error_obvious_to_static_check(self):
         self.assertLess(self.html.count('<script'), 2)
         self.assertIn("'use strict';", self.html)
