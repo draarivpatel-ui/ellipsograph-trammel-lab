@@ -129,13 +129,13 @@ openscad cad/ellipsograph_reference.scad
 | STL | triangles | bytes | signed volume | XY span |
 | --- | ---: | ---: | ---: | --- |
 | `ellipsograph_base_cross_track.stl` | 92 | 4,684 | 86,805.000 mm³ | 110.00 × 110.00 mm |
-| `ellipsograph_shuttle_x.stl` | 676 | 33,884 | 2,332.084 mm³ | 20.00 × 12.00 mm |
-| `ellipsograph_shuttle_y.stl` | 676 | 33,884 | 2,332.084 mm³ | 12.00 × 20.00 mm |
-| `ellipsograph_drawing_arm.stl` | 2,732 | 136,684 | 10,146.271 mm³ | 140.00 × 16.00 mm |
+| `ellipsograph_shuttle_x.stl` | 676 | 33,884 | 2,314.519 mm³ | 20.00 × 12.00 mm |
+| `ellipsograph_shuttle_y.stl` | 676 | 33,884 | 2,314.519 mm³ | 12.00 × 20.00 mm |
+| `ellipsograph_drawing_arm.stl` | 2,476 | 123,884 | 10,130.764 mm³ | 140.00 × 16.00 mm |
 
 Every XY span is below the `180 × 180` mm bed budget. The verification suite reparses the binary files and checks exact byte length, finite vertices, positive signed volume, paired manifold edges, and consistent orientation.
 
-The base plate is generated as one seam-matched external surface for the crossing dovetail grooves. The arm plate itself is a triangulated capsule with exact through holes. The stepped pin and collet sleeve are separate revolved manifold shells intentionally overlapped with their host parts so a slicer can fuse them as positive volume; the tests validate watertight edge pairing of the complete STL files and the documentation does not claim a boolean-union kernel.
+The base plate is generated as one seam-matched external surface for the crossing dovetail grooves. Each shuttle is also one fused external shell: the visible stepped pin wall stitches directly into a holed shuttle-body top surface. The drawing arm is one fused shell as well, with the collet outer wall stitched to the plate top and a continuous pen bore through the plate and sleeve. No printable STL relies on slicer union behavior or overlapping positive-volume shells. The verification suite welds binary-STL vertices and checks one connected shell per part, `zmin = 0.0 mm`, real planar bed contact, positive volume, zero boundary or non-manifold edges, zero degenerate triangles, and zero over-45-degree downward overhang area.
 
 ## 360-pose clearance audit
 

@@ -99,7 +99,7 @@
       },
       "bytes": 33884,
       "design": {
-        "assembly_volume_mm3": 2332.084078909,
+        "assembly_volume_mm3": 2314.519407362,
         "assembly_z_offset_mm": 3.4,
         "body": {
           "body_bottom_z_mm": 11.15,
@@ -112,20 +112,21 @@
           "profile_vertices": 10,
           "volume_mm3": 2100.91
         },
-        "construction": "dovetail key, narrow neck, 45-degree shoulder, body, and stepped pivot pin; pin shell overlaps the body for slicer union",
+        "construction": "one fused external shell; the visible pin wall is stitched into a holed shuttle-body top surface",
         "pin": {
-          "base_z_mm": 13.85,
           "collar_radius_mm": 4.0,
           "pin_radius_mm": 2.5,
+          "shoulder_z_mm": 15.0,
           "tip_radius_mm": 2.1,
-          "top_z_mm": 24.0
+          "top_z_mm": 24.0,
+          "visible_collar_start_z_mm": 14.2
         },
-        "print_volume_mm3": 2332.084078909,
-        "rotated_print_volume_mm3": 2332.084078909
+        "print_volume_mm3": 2314.519407362,
+        "rotated_print_volume_mm3": 2314.519407362
       },
       "file": "ellipsograph_shuttle_x.stl",
-      "sha256": "94ab9b021320618c373a743c5f8b408d4d58758061c1f5703f977f5bc1b076c0",
-      "signed_volume_mm3": 2332.084078909,
+      "sha256": "9d39592a88d8128ced7859483719944808b624c7d877108b198989b169ce8103",
+      "signed_volume_mm3": 2314.519407362,
       "triangles": 676,
       "xy_span_mm": [
         20.0,
@@ -149,7 +150,7 @@
       },
       "bytes": 33884,
       "design": {
-        "assembly_volume_mm3": 2332.084078909,
+        "assembly_volume_mm3": 2314.519407362,
         "assembly_z_offset_mm": 3.4,
         "body": {
           "body_bottom_z_mm": 11.15,
@@ -162,20 +163,21 @@
           "profile_vertices": 10,
           "volume_mm3": 2100.91
         },
-        "construction": "dovetail key, narrow neck, 45-degree shoulder, body, and stepped pivot pin; pin shell overlaps the body for slicer union",
+        "construction": "one fused external shell; the visible pin wall is stitched into a holed shuttle-body top surface",
         "pin": {
-          "base_z_mm": 13.85,
           "collar_radius_mm": 4.0,
           "pin_radius_mm": 2.5,
+          "shoulder_z_mm": 15.0,
           "tip_radius_mm": 2.1,
-          "top_z_mm": 24.0
+          "top_z_mm": 24.0,
+          "visible_collar_start_z_mm": 14.2
         },
-        "print_volume_mm3": 2332.084078909,
-        "rotated_print_volume_mm3": 2332.084078909
+        "print_volume_mm3": 2314.519407362,
+        "rotated_print_volume_mm3": 2314.519407362
       },
       "file": "ellipsograph_shuttle_y.stl",
-      "sha256": "e05580ff1b14b5577a7f60908726acf0991d9455b259c043d6cf896c3e3e2582",
-      "signed_volume_mm3": 2332.084078909,
+      "sha256": "3d83a791ff321d37c1ad3a7dd5308c3308f05d9638305ca9bd6447a8464e915f",
+      "signed_volume_mm3": 2314.519407362,
       "triangles": 676,
       "xy_span_mm": [
         12.0,
@@ -197,9 +199,17 @@
           12.75
         ]
       },
-      "bytes": 136684,
+      "bytes": 123884,
       "design": {
-        "construction": "one triangulated capsule plate with ten compensated through holes plus an overlapping revolved collet sleeve shell",
+        "bottom_surface_triangles": 564,
+        "collet_inner_radius_mm": 2.5,
+        "collet_outer_radius_mm": 5.0,
+        "collet_top_surface_triangles": 112,
+        "collet_z_range_mm": [
+          5.0,
+          12.75
+        ],
+        "construction": "one fused external shell; the collet outer wall stitches to the plate top and the pen bore is continuous",
         "hole_count": 10,
         "hole_positions_mm": [
           0.0,
@@ -214,16 +224,15 @@
           108.0
         ],
         "ideal_bore_radius_mm": 2.85,
-        "planar_area_mm2": 1929.198250571,
-        "planar_vertices": 546,
-        "plate_volume_mm3": 9645.991252792,
-        "surface_triangles": 564,
-        "volume_mm3": 10146.270737069
+        "pen_bore_ideal_radius_mm": 2.5,
+        "pen_radial_clearance_mm": 0.25,
+        "top_surface_triangles": 580,
+        "volume_mm3": 10130.764203997
       },
       "file": "ellipsograph_drawing_arm.stl",
-      "sha256": "8c5ecfb7f7a12ea1194072d776ecc021815271e64c3dc7cc32e6137ded8d6324",
-      "signed_volume_mm3": 10146.270737069,
-      "triangles": 2732,
+      "sha256": "2401577c7705a19dfe0c05f7e4e25c5192572e9fc5556089c671b93a94bdbf88",
+      "signed_volume_mm3": 10130.764203997,
+      "triangles": 2476,
       "xy_span_mm": [
         140.0,
         16.0

@@ -41,7 +41,6 @@ SHUTTLE_NECK_TOP_Z_MM = 8.8
 PIN_RADIUS_MM = 2.5
 PIN_TIP_RADIUS_MM = 2.1
 PIN_COLLAR_RADIUS_MM = 4.0
-PIN_BASE_Z_MM = 13.85
 PIN_SHOULDER_Z_MM = 15.0
 PIN_CHAMFER_START_Z_MM = 23.0
 PIN_TOP_Z_MM = 24.0
@@ -72,12 +71,15 @@ SEMI_MAJOR_MM = Y_PIVOT_HOLE_U_MM - PEN_HOLE_U_MM
 if abs((SEMI_MAJOR_MM - SEMI_MINOR_MM) - PIVOT_SPACING_MM) > 1e-12:
     raise AssertionError('compact trammel semi-axis difference must equal pivot spacing')
 
-COLLET_INNER_RADIUS_MM = 2.25
+NOMINAL_PEN_RADIUS_MM = 2.25
+PEN_RADIAL_CLEARANCE_MM = 0.25
+PEN_BORE_IDEAL_RADIUS_MM = NOMINAL_PEN_RADIUS_MM + PEN_RADIAL_CLEARANCE_MM
+PEN_BORE_POLYGON_RADIUS_MM = PEN_BORE_IDEAL_RADIUS_MM * INSCRIBED_BORE_COMPENSATION
+COLLET_INNER_RADIUS_MM = PEN_BORE_IDEAL_RADIUS_MM
 COLLET_OUTER_RADIUS_MM = 5.0
-COLLET_Z0_MM = ARM_THICKNESS_MM - 0.25
+COLLET_Z0_MM = ARM_THICKNESS_MM
 COLLET_Z1_MM = 12.75
 COLLET_SEGMENTS = 64
-NOMINAL_PEN_RADIUS_MM = COLLET_INNER_RADIUS_MM
 
 BED_LIMIT_X_MM = 180.0
 BED_LIMIT_Y_MM = 180.0
@@ -661,6 +663,80 @@ def compensated_hole(center, ideal_radius=IDEAL_BORE_RADIUS_MM, segments=BORE_SE
     }
 
 
+def circle_loop(center, radius, segments, clockwise=False, start_angle=0.0):
+    direction = -1.0 if clockwise else 1.0
+    points = []
+    for index in range(segments):
+        angle = start_angle + direction * TAU * index / segments
+        points.append((
+            center[0] + radius * math.cos(angle),
+            center[1] + radius * math.sin(angle),
+        ))
+    area = signed_area(points)
+    if clockwise and area >= 0.0:
+        raise ValueError('clockwise circular loop has the wrong orientation')
+    if not clockwise and area <= 0.0:
+        raise ValueError('counter-clockwise circular loop has the wrong orientation')
+    return points
+
+
+def add_planar_cap(triangles, outer, holes, z, upward):
+    planar_points, surface_triangles, _area = triangulate_face_with_holes(outer, holes)
+    for a_index, b_index, c_index in surface_triangles:
+        a2 = planar_points[a_index]
+        b2 = planar_points[b_index]
+        c2 = planar_points[c_index]
+        a = (a2[0], a2[1], z)
+        b = (b2[0], b2[1], z)
+        c = (c2[0], c2[1], z)
+        if upward:
+            add_ctriangle(triangles, a, b, c)
+        else:
+            add_ctriangle(triangles, a, c, b)
+    return len(surface_triangles)
+
+
+def add_side_wall(triangles, loop, z_bottom, z_top):
+    """Add vertical walls. CCW loops face outward; CW loops face into voids."""
+    count = len(loop)
+    for index in range(count):
+        following = (index + 1) % count
+        b0 = (loop[index][0], loop[index][1], z_bottom)
+        b1 = (loop[following][0], loop[following][1], z_bottom)
+        t0 = (loop[index][0], loop[index][1], z_top)
+        t1 = (loop[following][0], loop[following][1], z_top)
+        add_ctriangle(triangles, b0, b1, t1)
+        add_ctriangle(triangles, b0, t1, t0)
+
+
+def add_open_revolution_wall(triangles, profile, segments):
+    """Add the outer wall of a bottom-to-top radial profile, without caps.
+
+    Profile vertices are (radius, z). The bottom and top rings remain open so
+    they can stitch into other surfaces of a fused single-shell part.
+    """
+    if segments < 24:
+        raise ValueError('too few angular segments')
+
+    def point(radius, z, index):
+        angle = TAU * index / segments
+        return canonical_point((radius * math.cos(angle), radius * math.sin(angle), z))
+
+    for edge_index in range(len(profile) - 1):
+        r0, z0 = profile[edge_index]
+        r1, z1 = profile[edge_index + 1]
+        if r0 < 0.0 or r1 < 0.0:
+            raise ValueError('negative radius in open revolution wall')
+        for index in range(segments):
+            following = (index + 1) % segments
+            p00 = point(r0, z0, index)
+            p10 = point(r0, z0, following)
+            p01 = point(r1, z1, index)
+            p11 = point(r1, z1, following)
+            add_ctriangle(triangles, p00, p10, p11)
+            add_ctriangle(triangles, p00, p11, p01)
+
+
 def distance_2d(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
@@ -811,55 +887,6 @@ def groove_half_width_at_z(z):
             + (GROOVE_TOP_HALF_WIDTH_MM - GROOVE_BOTTOM_HALF_WIDTH_MM) * (z - z0) / (z1 - z0))
 
 
-def surface_of_revolution(profile, segments):
-    """Triangulate a closed radial profile revolved about the Z axis.
-
-    Profile vertices use (radius, z). Radius-zero endpoints are treated as
-    axis points, so solid caps are emitted without degenerate ring vertices.
-    """
-    if segments < 24:
-        raise ValueError('too few angular segments')
-    cache = {}
-
-    def point(vertex, index):
-        key = (vertex[0], vertex[1], index)
-        if key not in cache:
-            angle = TAU * index / segments
-            cache[key] = canonical_point((vertex[0] * math.cos(angle), vertex[0] * math.sin(angle), vertex[1]))
-        return cache[key]
-
-    triangles = []
-    for edge_index in range(len(profile)):
-        p0 = profile[edge_index]
-        p1 = profile[(edge_index + 1) % len(profile)]
-        if p0 == p1:
-            continue
-        r0, z0 = p0
-        r1, z1 = p1
-        if r0 < 0.0 or r1 < 0.0:
-            raise ValueError('negative radius in surface of revolution')
-        if r0 == 0.0 and r1 == 0.0:
-            continue
-        for index in range(segments):
-            following = (index + 1) % segments
-            p00 = point(p0, index)
-            p01 = point(p1, index)
-            p11 = point(p1, following)
-            p10 = point(p0, following)
-            if r0 > 0.0 and r1 > 0.0:
-                add_ctriangle(triangles, p00, p01, p11)
-                add_ctriangle(triangles, p00, p11, p10)
-            elif r0 == 0.0:
-                add_ctriangle(triangles, p00, p01, p11)
-            else:
-                add_ctriangle(triangles, p00, p11, p10)
-    triangles, volume = orient_positive(triangles, 'surface of revolution')
-    assert_manifold(triangles, 'surface of revolution')
-    if volume <= 0.0:
-        raise ValueError('surface of revolution has zero signed volume')
-    return triangles
-
-
 def shuttle_profile_points():
     z_key_bottom = GROOVE_FLOOR_Z_MM + DOVETAIL_FLOOR_CLEARANCE_MM
     z_plate_top = PLATE_THICKNESS_MM
@@ -919,51 +946,70 @@ def build_shuttle_body_mesh():
     return triangles, info
 
 
-def build_pivot_pin_mesh():
-    profile = [
-        (0.0, PIN_BASE_Z_MM),
-        (PIN_COLLAR_RADIUS_MM, PIN_BASE_Z_MM),
+def build_shuttle_meshes():
+    body, body_info = build_shuttle_body_mesh()
+    z_body_top = SHUTTLE_BODY_TOP_Z_MM
+
+    # Start from the seam-matched prism, remove only its two rectangular top
+    # triangles, and replace that surface with a rectangle containing the pin
+    # collar boundary.  The pin then continues upward as an open revolution
+    # wall stitched to the same ring, so there is no second shell and no
+    # positive-volume interpenetration.
+    fused = []
+    removed_top_triangles = 0
+    for triangle in body:
+        if all(abs(vertex[2] - z_body_top) <= 1.0e-9 for vertex in triangle):
+            removed_top_triangles += 1
+        else:
+            fused.append(triangle)
+    if removed_top_triangles != 2:
+        raise AssertionError('shuttle body top surface did not have the expected two triangles')
+
+    half_length = SHUTTLE_LENGTH_MM / 2.0
+    half_width = SHUTTLE_BODY_HALF_WIDTH_MM
+    top_rectangle = [
+        (-half_length, -half_width),
+        (half_length, -half_width),
+        (half_length, half_width),
+        (-half_length, half_width),
+    ]
+    collar_hole = circle_loop((0.0, 0.0), PIN_COLLAR_RADIUS_MM, PIN_SEGMENTS, clockwise=True)
+    add_planar_cap(fused, top_rectangle, [{'points': collar_hole}], z_body_top, True)
+
+    visible_pin_profile = [
+        (PIN_COLLAR_RADIUS_MM, z_body_top),
         (PIN_COLLAR_RADIUS_MM, PIN_SHOULDER_Z_MM),
         (PIN_RADIUS_MM, PIN_SHOULDER_Z_MM),
         (PIN_RADIUS_MM, PIN_CHAMFER_START_Z_MM),
         (PIN_TIP_RADIUS_MM, PIN_TOP_Z_MM),
-        (0.0, PIN_TOP_Z_MM),
     ]
-    triangles = surface_of_revolution(profile, PIN_SEGMENTS)
-    return triangles, {
-        'pin_radius_mm': PIN_RADIUS_MM,
-        'tip_radius_mm': PIN_TIP_RADIUS_MM,
-        'collar_radius_mm': PIN_COLLAR_RADIUS_MM,
-        'base_z_mm': PIN_BASE_Z_MM,
-        'top_z_mm': PIN_TOP_Z_MM,
-    }
+    add_open_revolution_wall(fused, visible_pin_profile, PIN_SEGMENTS)
+    tip_loop = circle_loop((0.0, 0.0), PIN_TIP_RADIUS_MM, PIN_SEGMENTS)
+    add_planar_cap(fused, tip_loop, [], PIN_TOP_Z_MM, True)
 
-
-def combine_meshes(meshes):
-    triangles = []
-    for mesh in meshes:
-        triangles.extend(mesh)
-    return triangles
-
-
-def build_shuttle_meshes():
-    body, body_info = build_shuttle_body_mesh()
-    pin, pin_info = build_pivot_pin_mesh()
-    assembly = combine_meshes([body, pin])
-    assembly, assembly_volume = validate_mesh(assembly, 'x shuttle assembly')
+    assembly, assembly_volume = validate_mesh(fused, 'fused x shuttle assembly')
+    if assembly_volume <= body_info['volume_mm3']:
+        raise AssertionError('fused shuttle volume must exceed the dovetail body volume')
     print_offset_z = -body_info['key_bottom_z_mm']
     x_print = translate_triangles(assembly, (0.0, 0.0, print_offset_z))
     y_print = rotate_triangles_z(x_print, math.pi / 2.0)
-    x_print, x_volume = validate_mesh(x_print, 'x shuttle print STL')
-    y_print, y_volume = validate_mesh(y_print, 'y shuttle print STL')
+    x_print, x_volume = validate_mesh(x_print, 'fused x shuttle print STL')
+    y_print, y_volume = validate_mesh(y_print, 'fused y shuttle print STL')
     info = {
         'body': body_info,
-        'pin': pin_info,
+        'pin': {
+            'pin_radius_mm': PIN_RADIUS_MM,
+            'tip_radius_mm': PIN_TIP_RADIUS_MM,
+            'collar_radius_mm': PIN_COLLAR_RADIUS_MM,
+            'visible_collar_start_z_mm': z_body_top,
+            'shoulder_z_mm': PIN_SHOULDER_Z_MM,
+            'top_z_mm': PIN_TOP_Z_MM,
+        },
         'assembly_volume_mm3': assembly_volume,
         'print_volume_mm3': x_volume,
         'rotated_print_volume_mm3': y_volume,
         'assembly_z_offset_mm': -print_offset_z,
-        'construction': 'dovetail key, narrow neck, 45-degree shoulder, body, and stepped pivot pin; pin shell overlaps the body for slicer union',
+        'construction': 'one fused external shell; the visible pin wall is stitched into a holed shuttle-body top surface',
     }
     return x_print, y_print, info
 
@@ -976,31 +1022,59 @@ def build_shuttle_meshes():
 def build_arm_mesh():
     outer = capsule_outline(ARM_END_CENTER_SPAN_MM, ARM_HALF_WIDTH_MM)
     outer = [(x + ARM_X_OFFSET_MM, y) for x, y in outer]
-    holes = [compensated_hole((u, 0.0)) for u in ARM_HOLE_POSITIONS_MM]
-    plate, planar_area, surface_count, planar_count = extrude_face_at_zero(
-        outer, holes, ARM_THICKNESS_MM)
-    plate, plate_volume = validate_mesh(plate, 'indexed drawing arm plate')
-
-    collet_profile = [
-        (COLLET_INNER_RADIUS_MM, COLLET_Z0_MM),
-        (COLLET_INNER_RADIUS_MM, COLLET_Z1_MM),
-        (COLLET_OUTER_RADIUS_MM, COLLET_Z1_MM),
-        (COLLET_OUTER_RADIUS_MM, COLLET_Z0_MM),
+    pivot_holes = [
+        compensated_hole((u, 0.0))
+        for u in ARM_HOLE_POSITIONS_MM
+        if abs(u - PEN_HOLE_U_MM) > 1.0e-12
     ]
-    collet = surface_of_revolution(collet_profile, COLLET_SEGMENTS)
-    # The pen hole is at local u=0, so the collet is already concentric with it.
-    arm = combine_meshes([plate, collet])
-    arm, arm_volume = validate_mesh(arm, 'indexed drawing arm with pen collet')
+    pen_hole = compensated_hole((PEN_HOLE_U_MM, 0.0), ideal_radius=PEN_BORE_IDEAL_RADIUS_MM)
+    collet_outer = circle_loop((PEN_HOLE_U_MM, 0.0), COLLET_OUTER_RADIUS_MM, COLLET_SEGMENTS)
+    collet_outer_cw = list(reversed(collet_outer))
+
+    first_pivot_u = min(u for u in ARM_HOLE_POSITIONS_MM if abs(u - PEN_HOLE_U_MM) > 1.0e-12)
+    pivot_collet_gap = first_pivot_u - COLLET_OUTER_RADIUS_MM - BORE_POLYGON_RADIUS_MM
+    if pivot_collet_gap <= 1.0:
+        raise AssertionError('pen collet is too close to the first pivot bore')
+    if COLLET_INNER_RADIUS_MM >= COLLET_OUTER_RADIUS_MM - 1.2:
+        raise AssertionError('pen collet wall is below the structural thickness screen')
+
+    z0 = 0.0
+    z_plate = ARM_THICKNESS_MM
+    z_collet_top = COLLET_Z1_MM
+    if COLLET_Z0_MM != z_plate:
+        raise AssertionError('fused collet must begin exactly at the arm plate top')
+
+    triangles = []
+    bottom_holes = pivot_holes + [pen_hole]
+    top_plate_holes = pivot_holes + [{'points': collet_outer_cw}]
+    bottom_surface_count = add_planar_cap(triangles, outer, bottom_holes, z0, False)
+    top_surface_count = add_planar_cap(triangles, outer, top_plate_holes, z_plate, True)
+    add_side_wall(triangles, outer, z0, z_plate)
+    for hole in pivot_holes:
+        add_side_wall(triangles, hole['points'], z0, z_plate)
+
+    # The pen bore is one continuous void through the plate and sleeve.  The
+    # sleeve begins exactly at the plate top, so there is no embedded second
+    # shell, no overlapping positive volume, and no internal horizontal ledge.
+    add_side_wall(triangles, pen_hole['points'], z0, z_collet_top)
+    add_side_wall(triangles, collet_outer, z_plate, z_collet_top)
+    collet_top_surface_count = add_planar_cap(triangles, collet_outer, [pen_hole], z_collet_top, True)
+
+    arm, arm_volume = validate_mesh(triangles, 'fused indexed drawing arm with pen collet')
     return arm, {
         'volume_mm3': arm_volume,
-        'plate_volume_mm3': plate_volume,
-        'planar_area_mm2': planar_area,
-        'surface_triangles': surface_count,
-        'planar_vertices': planar_count,
-        'hole_count': len(holes),
+        'bottom_surface_triangles': bottom_surface_count,
+        'top_surface_triangles': top_surface_count,
+        'collet_top_surface_triangles': collet_top_surface_count,
+        'hole_count': len(pivot_holes) + 1,
         'hole_positions_mm': list(ARM_HOLE_POSITIONS_MM),
         'ideal_bore_radius_mm': IDEAL_BORE_RADIUS_MM,
-        'construction': 'one triangulated capsule plate with ten compensated through holes plus an overlapping revolved collet sleeve shell',
+        'pen_bore_ideal_radius_mm': PEN_BORE_IDEAL_RADIUS_MM,
+        'pen_radial_clearance_mm': PEN_RADIAL_CLEARANCE_MM,
+        'collet_inner_radius_mm': COLLET_INNER_RADIUS_MM,
+        'collet_outer_radius_mm': COLLET_OUTER_RADIUS_MM,
+        'collet_z_range_mm': [z_plate, z_collet_top],
+        'construction': 'one fused external shell; the collet outer wall stitches to the plate top and the pen bore is continuous',
     }
 
 

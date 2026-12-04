@@ -87,6 +87,116 @@ def manifold_report(triangles):
     return boundary, misoriented
 
 
+def sub3(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def cross3(a, b):
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def norm3(v):
+    return math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+
+
+def printability_report(triangles):
+    """Weld vertices and independently measure shell, edge, bed, and overhang quality."""
+    vertex_ids = {}
+    faces = []
+    degenerate_count = 0
+    for triangle in triangles:
+        ids = []
+        cross = cross3(sub3(triangle[1], triangle[0]), sub3(triangle[2], triangle[0]))
+        if norm3(cross) <= 1e-12:
+            degenerate_count += 1
+        for point in triangle:
+            key = qpoint(point, digits=6)
+            if key not in vertex_ids:
+                vertex_ids[key] = len(vertex_ids)
+            ids.append(vertex_ids[key])
+        faces.append(tuple(ids))
+
+    edge_faces = {}
+    directed = {}
+    for face_index, ids in enumerate(faces):
+        for edge_index in range(3):
+            a = ids[edge_index]
+            b = ids[(edge_index + 1) % 3]
+            key = (a, b) if a <= b else (b, a)
+            edge_faces.setdefault(key, []).append(face_index)
+            directed[(a, b)] = directed.get((a, b), 0) + 1
+
+    adjacency = [set() for _ in faces]
+    boundary_edges = 0
+    nonmanifold_edges = 0
+    for face_list in edge_faces.values():
+        if len(face_list) == 1:
+            boundary_edges += 1
+        elif len(face_list) == 2:
+            first, second = face_list
+            adjacency[first].add(second)
+            adjacency[second].add(first)
+        else:
+            nonmanifold_edges += 1
+    misoriented_edges = sum(
+        1 for edge, count in directed.items()
+        if count != 1 or directed.get((edge[1], edge[0]), 0) != 1
+    )
+
+    seen = set()
+    shell_count = 0
+    for face_index in range(len(faces)):
+        if face_index in seen:
+            continue
+        shell_count += 1
+        stack = [face_index]
+        seen.add(face_index)
+        while stack:
+            current = stack.pop()
+            for neighbor in adjacency[current]:
+                if neighbor not in seen:
+                    seen.add(neighbor)
+                    stack.append(neighbor)
+
+    zmin = min(vertex[2] for triangle in triangles for vertex in triangle)
+    bed_contact_area = 0.0
+    over45_area = 0.0
+    max_downward_angle = 0.0
+    for triangle in triangles:
+        a, b, c = triangle
+        cross = cross3(sub3(b, a), sub3(c, a))
+        length = norm3(cross)
+        if length <= 1e-12:
+            continue
+        area = length / 2.0
+        normal = (cross[0] / length, cross[1] / length, cross[2] / length)
+        if normal[2] >= 0.0:
+            continue
+        if all(abs(vertex[2] - zmin) <= 1e-5 for vertex in triangle):
+            bed_contact_area += area
+            continue
+        angle = math.degrees(math.atan2(-normal[2], math.hypot(normal[0], normal[1])))
+        max_downward_angle = max(max_downward_angle, angle)
+        if angle > 45.0 + 1e-7:
+            over45_area += area
+
+    return {
+        'shell_count': shell_count,
+        'boundary_edges': boundary_edges,
+        'nonmanifold_edges': nonmanifold_edges,
+        'misoriented_edges': misoriented_edges,
+        'degenerate_triangles': degenerate_count,
+        'zmin_mm': zmin,
+        'bed_contact_area_mm2': bed_contact_area,
+        'over45_area_mm2': over45_area,
+        'max_downward_angle_deg': max_downward_angle,
+    }
+
+
 class ExactKinematicsTests(unittest.TestCase):
     def test_exact_ellipse_locus_error_below_1e_minus_12_mm_over_360_poses(self):
         max_position_error = 0.0
@@ -212,6 +322,21 @@ class BinaryStlTests(unittest.TestCase):
                 xbounds, ybounds, _ = mesh_bounds(triangles)
                 self.assertLessEqual(xbounds[1] - xbounds[0], 180.0)
                 self.assertLessEqual(ybounds[1] - ybounds[0], 180.0)
+
+    def test_direct_binary_stl_regression_single_shell_flat_bed_and_zero_overhang(self):
+        for filename in EXPECTED_STLS:
+            with self.subTest(filename=filename):
+                _, triangles = parse_binary_stl(CAD_DIR / filename)
+                report = printability_report(triangles)
+                self.assertEqual(1, report['shell_count'])
+                self.assertEqual(0, report['boundary_edges'])
+                self.assertEqual(0, report['nonmanifold_edges'])
+                self.assertEqual(0, report['misoriented_edges'])
+                self.assertEqual(0, report['degenerate_triangles'])
+                self.assertAlmostEqual(0.0, report['zmin_mm'], places=6)
+                self.assertGreater(report['bed_contact_area_mm2'], 1.0)
+                self.assertEqual(0.0, report['over45_area_mm2'])
+                self.assertLessEqual(report['max_downward_angle_deg'], 45.0 + 1e-7)
 
     def test_dimensions_json_matches_binary_stl_metrics(self):
         manifest = json.loads((CAD_DIR / 'dimensions.json').read_text())

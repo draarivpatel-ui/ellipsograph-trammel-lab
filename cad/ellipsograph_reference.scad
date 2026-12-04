@@ -22,7 +22,7 @@ shuttle_body_top_z = 14.2;
 pin_radius = 2.5;
 pin_tip_radius = 2.1;
 pin_collar_radius = 4.0;
-pin_base_z = 13.85;
+pin_base_z = shuttle_body_top_z;
 pin_shoulder_z = 15.0;
 pin_chamfer_start_z = 23.0;
 pin_top_z = 24.0;
@@ -36,9 +36,12 @@ arm_half_width = 8.0;
 arm_thickness = 5.0;
 arm_hole_pitch = 12.0;
 arm_hole_count = 10;
-collet_inner_radius = 2.25;
+nominal_pen_radius = 2.25;
+pen_radial_clearance = 0.25;
+pen_bore_radius = nominal_pen_radius + pen_radial_clearance;
+collet_inner_radius = pen_bore_radius;
 collet_outer_radius = 5.0;
-collet_z0 = arm_thickness - 0.25;
+collet_z0 = arm_thickness;
 collet_z1 = 12.75;
 
 function groove_half_width_at(z) =
@@ -140,7 +143,7 @@ module arm_capsule_plate() {
             }
         for (i = [0:arm_hole_count - 1])
             translate([i * arm_hole_pitch, 0, -0.1])
-                cylinder(h = arm_thickness + 0.2, r = ideal_bore_radius, $fn = 48);
+                cylinder(h = arm_thickness + 0.2, r = (i == 0 ? pen_bore_radius : ideal_bore_radius), $fn = 48);
     }
 }
 
