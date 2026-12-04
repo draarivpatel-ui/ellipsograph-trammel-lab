@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>EllipsographLab - Trammel of Archimedes Geometry Studio</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #08111f;
+  --panel: #101b2d;
+  --panel2: #14233a;
+  --ink: #e8f0ff;
+  --muted: #9db0ce;
+  --line: #2a3d5d;
+  --blue: #58a6ff;
+  --cyan: #37d5e8;
+  --red: #ff5f6d;
+  --green: #75e0a7;
+  --orange: #ffbd59;
+  --purple: #c99cff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+body { padding: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; max-width: 1460px; margin: 0 auto 14px; }
+h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.25rem); letter-spacing: -0.03em; }
+h2 { margin: 0 0 8px; font-size: 1rem; color: var(--blue); }
+h3 { margin: 18px 0 6px; font-size: .92rem; color: var(--cyan); }
+p { margin: 6px 0; }
+.small, small { color: var(--muted); font-size: .84rem; }
+.badge { border: 1px solid #285d47; color: var(--green); border-radius: 999px; padding: 5px 10px; background: #0c241d; font-size: .82rem; white-space: nowrap; }
+.app { display: grid; grid-template-columns: minmax(480px, 1fr) 370px; gap: 14px; max-width: 1460px; margin: 0 auto; }
+.stage { position: relative; min-height: 680px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 45% 45%, #10213a 0, #091322 62%, #07101d 100%); box-shadow: 0 18px 70px #0009; }
+canvas { display: block; width: 100%; height: 100%; min-height: 680px; }
+.demo-banner { position: absolute; left: 16px; right: 16px; bottom: 16px; display: none; padding: 12px 14px; border: 1px solid #31567c; border-radius: 12px; background: #0c182ad9; backdrop-filter: blur(6px); }
+.demo-banner.active { display: block; }
+.demo-progress { height: 6px; border-radius: 999px; background: #243650; overflow: hidden; margin-top: 8px; }
+.demo-progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); }
+.panel { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, var(--panel), #0c1727); padding: 16px; box-shadow: 0 18px 70px #0007; }
+.control { margin: 13px 0; }
+.control label { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .88rem; margin-bottom: 4px; }
+output { color: var(--ink); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--blue); }
+.buttonrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+button { border: 1px solid #31567c; color: var(--ink); background: #172945; border-radius: 10px; padding: 9px 10px; font: inherit; cursor: pointer; }
+button:hover { background: #1d3357; }
+button.primary { background: #0d3d66; border-color: #1b70aa; }
+button.primary:hover { background: #11507f; }
+button.warn { border-color: #71404a; background: #39202a; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 10px 0; }
+.checks label { color: var(--muted); font-size: .86rem; user-select: none; }
+.checks input { accent-color: var(--cyan); }
+.readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.readout { border: 1px solid #263b5b; background: var(--panel2); border-radius: 12px; padding: 9px; min-height: 62px; }
+.readout .k { display: block; color: var(--muted); font-size: .75rem; }
+.readout .v { display: block; margin-top: 3px; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+.residual { grid-column: 1 / -1; border-color: #285d47; }
+.residual .v { color: var(--green); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.proof { max-width: 1460px; margin: 14px auto 0; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 18px; }
+.eq { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #d8e8ff; background: #0a1424; border: 1px solid #223754; border-radius: 10px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 8px; color: var(--muted); font-size: .82rem; }
+.swatch { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+.footer-note { max-width: 1460px; margin: 10px auto 0; color: var(--muted); font-size: .82rem; }
+@media (max-width: 980px) {
+  body { padding: 10px; }
+  .app, .grid2 { grid-template-columns: 1fr; }
+  .stage, canvas { min-height: 520px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>EllipsographLab</h1>
+    <p class="small">Trammel of Archimedes exact ellipse-drawing geometry studio. All computation is local to this file.</p>
+  </div>
+  <div class="badge">offline · zero dependencies · Canvas + SVG export</div>
+</header>
+
+<main class="app">
+  <section class="stage" aria-label="animated trammel geometry canvas">
+    <canvas id="studio"></canvas>
+    <div class="demo-banner" id="demoBanner" aria-live="polite">
+      <strong id="demoTitle">Judge demo</strong>
+      <div class="small" id="demoText">Starting demonstration.</div>
+      <div class="demo-progress"><div id="demoProgress"></div></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h2>Geometry controls</h2>
+    <div class="control">
+      <label for="aSlider"><span>semi-major a</span><output id="aOut">108 mm</output></label>
+      <input id="aSlider" type="range" min="72" max="132" step="12" value="108">
+    </div>
+    <div class="control">
+      <label for="bSlider"><span>semi-minor b</span><output id="bOut">72 mm</output></label>
+      <input id="bSlider" type="range" min="36" max="96" step="12" value="72">
+    </div>
+    <div class="control">
+      <label for="thetaSlider"><span>parameter t</span><output id="thetaOut">25.0°</output></label>
+      <input id="thetaSlider" type="range" min="0" max="359.9" step="0.1" value="25">
+    </div>
+    <div class="control">
+      <label for="speedSlider"><span>free-run speed</span><output id="speedOut">24°/s</output></label>
+      <input id="speedSlider" type="range" min="4" max="90" step="1" value="24">
+    </div>
+
+    <div class="buttonrow">
+      <button class="primary" id="playButton">Pause motion</button>
+      <button id="resetTraceButton">Reset trace</button>
+      <button class="primary" id="demoButton">Run 30 s judge demo</button>
+      <button class="warn" id="cancelDemoButton" disabled>Cancel demo</button>
+      <button id="replayDemoButton" disabled>Replay demo</button>
+      <button id="exportButton">Export SVG</button>
+    </div>
+
+    <h3>Layers</h3>
+    <div class="checks">
+      <label><input type="checkbox" id="showEllipse" checked> ideal ellipse</label>
+      <label><input type="checkbox" id="showTrace" checked> traced locus</label>
+      <label><input type="checkbox" id="showAstroid" checked> astroid envelope</label>
+      <label><input type="checkbox" id="showInvolute"> involute branch</label>
+      <label><input type="checkbox" id="showFoci" checked> foci</label>
+      <label><input type="checkbox" id="showConstruction" checked> construction</label>
+      <label><input type="checkbox" id="showGrid" checked> 12 mm index grid</label>
+      <label><input type="checkbox" id="showLabels" checked> labels</label>
+    </div>
+
+    <h3>Live exactness readouts</h3>
+    <div class="readouts">
+      <div class="readout"><span class="k">pivot spacing L = a − b</span><span class="v" id="lRead">36 mm</span></div>
+      <div class="readout"><span class="k">pen distances PA / PB</span><span class="v" id="distRead">72 / 108 mm</span></div>
+      <div class="readout"><span class="k">eccentricity e</span><span class="v" id="eRead">0.745356</span></div>
+      <div class="readout"><span class="k">focus distance c</span><span class="v" id="cRead">80.498447 mm</span></div>
+      <div class="readout"><span class="k">foci on major axis</span><span class="v" id="fRead">(±80.498, 0)</span></div>
+      <div class="readout"><span class="k">bar pivot distance error</span><span class="v" id="barRead">0 mm</span></div>
+      <div class="readout residual"><span class="k">live ellipse residual |(x/a)² + (y/b)² − 1|</span><span class="v" id="residualRead">0</span></div>
+    </div>
+
+    <h3>How to read the machine</h3>
+    <p class="small">A and B are the two pivot pins riding in perpendicular tracks. The pen P is outside segment AB. In the default indexed CAD arm, PA = 72 mm, PB = 108 mm, and therefore AB = PB − PA = 36 mm. The small shuttle travel is only ±36 mm even though the drawn ellipse is 216 × 144 mm.</p>
+  </aside>
+</main>
+
+<section class="proof">
+  <h2>Exact proof shown by the animation</h2>
+  <div class="grid2">
+    <div>
+      <h3>Ellipse locus</h3>
+      <p>Let the x-track pivot be A and the y-track pivot be B. For pivot spacing L,</p>
+      <div class="eq">A = (L cos t, 0),    B = (0, L sin t)</div>
+      <p>The unit vector from A to B is (−cos t, sin t). The pen is b millimetres behind A on the side opposite B:</p>
+      <div class="eq">P = A − b(−cos t, sin t)
+  = ((L+b) cos t, −b sin t)
+  = (a cos t, −b sin t)</div>
+      <p>because L = a − b. Therefore cos²t + sin²t = 1 gives the exact ellipse</p>
+      <div class="eq">(x/a)² + (y/b)² = 1</div>
+      <p>The sign of y only selects the direction in which the parameter is traversed.</p>
+    </div>
+    <div>
+      <h3>Eccentricity, foci, astroid, involute</h3>
+      <div class="eq">e = sqrt(1 − b²/a²),    c = sqrt(a² − b²),    F± = (±c, 0)</div>
+      <p>The moving pivot segment AB has intercept form</p>
+      <div class="eq">X/(L cos t) + Y/(L sin t) = 1</div>
+      <p>Eliminating t from the line family gives the astroid envelope</p>
+      <div class="eq">|X|^(2/3) + |Y|^(2/3) = L^(2/3)</div>
+      <p>The optional purple curve is a numerically integrated involute branch of that astroid: arc length along the astroid is unwound along the local unit tangent. It is included as a visual calculus construction, not as part of the trammel proof.</p>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="swatch" style="background:#58a6ff"></i>ideal ellipse</span>
+    <span><i class="swatch" style="background:#ff5f6d"></i>pen locus</span>
+    <span><i class="swatch" style="background:#37d5e8"></i>astroid envelope</span>
+    <span><i class="swatch" style="background:#c99cff"></i>numeric involute branch</span>
+    <span><i class="swatch" style="background:#75e0a7"></i>moving arm</span>
+    <span><i class="swatch" style="background:#ffbd59"></i>foci</span>
+  </div>
+</section>
+<p class="footer-note">This page is a local mathematical demonstration. It does not claim a physical print, transmit data, or submit any contest entry.</p>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('studio');
+const ctx = canvas.getContext('2d');
+const ui = {
+  a: document.getElementById('aSlider'),
+  b: document.getElementById('bSlider'),
+  theta: document.getElementById('thetaSlider'),
+  speed: document.getElementById('speedSlider'),
+  aOut: document.getElementById('aOut'),
+  bOut: document.getElementById('bOut'),
+  thetaOut: document.getElementById('thetaOut'),
+  speedOut: document.getElementById('speedOut'),
+  play: document.getElementById('playButton'),
+  resetTrace: document.getElementById('resetTraceButton'),
+  demo: document.getElementById('demoButton'),
+  cancelDemo: document.getElementById('cancelDemoButton'),
+  replayDemo: document.getElementById('replayDemoButton'),
+  exportButton: document.getElementById('exportButton'),
+  demoBanner: document.getElementById('demoBanner'),
+  demoTitle: document.getElementById('demoTitle'),
+  demoText: document.getElementById('demoText'),
+  demoProgress: document.getElementById('demoProgress'),
+  lRead: document.getElementById('lRead'),
+  distRead: document.getElementById('distRead'),
+  eRead: document.getElementById('eRead'),
+  cRead: document.getElementById('cRead'),
+  fRead: document.getElementById('fRead'),
+  barRead: document.getElementById('barRead'),
+  residualRead: document.getElementById('residualRead')
+};
+const layerIds = ['showEllipse', 'showTrace', 'showAstroid', 'showInvolute', 'showFoci', 'showConstruction', 'showGrid', 'showLabels'];
+for (const id of layerIds) ui[id] = document.getElementById(id);
+
+const state = {
+  a: 108,
+  b: 72,
+  theta: 25,
+  playing: true,
+  speed: 24,
+  trace: [],
+  demo: null,
+  demoCompleted: false,
+  lastTime: performance.now()
+};
+
+function rad(deg) { return deg * Math.PI / 180; }
+function fmt(x, digits = 3) { return Number(x).toFixed(digits); }
+function sci(x) {
+  if (!Number.isFinite(x)) return 'not finite';
+  if (x === 0) return '0';
+  return x.toExponential(3);
+}
+function clamp(value, lo, hi) { return Math.min(hi, Math.max(lo, value)); }
+
+function poseAt(thetaDeg, a = state.a, b = state.b) {
+  const t = rad(thetaDeg);
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  const L = a - b;
+  const A = { x: L * c, y: 0 };
+  const B = { x: 0, y: L * s };
+  const e = { x: -c, y: s };
+  const P = { x: A.x - b * e.x, y: A.y - b * e.y };
+  return { t, c, s, L, A, B, e, P };
+}
+
+function ellipseResidual(P, a, b) {
+  return Math.abs((P.x / a) ** 2 + (P.y / b) ** 2 - 1);
+}
+
+function astroidPoint(L, t) {
+  return { x: L * Math.cos(t) ** 3, y: L * Math.sin(t) ** 3 };
+}
+
+function astroidInvoluteBranch(L) {
+  const pts = [];
+  for (let i = 1; i <= 160; i++) {
+    const u = (Math.PI / 2) * i / 160;
+    const cu = Math.cos(u);
+    const su = Math.sin(u);
+    const r = { x: L * cu ** 3, y: L * su ** 3 };
+    const tangent = { x: -cu, y: su };
+    const arc = 1.5 * L * su * su;
+    pts.push({ x: r.x - arc * tangent.x, y: r.y - arc * tangent.y });
+  }
+  return pts;
+}
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const width = Math.max(320, Math.floor(rect.width * dpr));
+  const height = Math.max(320, Math.floor(rect.height * dpr));
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w: rect.width, h: rect.height };
+}
+
+function viewTransform(w, h) {
+  const margin = 54;
+  const xExtent = state.a + 26;
+  const yExtent = Math.max(state.b + 26, state.a - state.b + 34);
+  const scale = Math.min((w - margin * 2) / (2 * xExtent), (h - margin * 2) / (2 * yExtent));
+  return {
+    scale,
+    x: x => w / 2 + x * scale,
+    y: y => h / 2 - y * scale
+  };
+}
+
+function line(points, close = false) {
+  if (!points.length) return;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+  if (close) ctx.closePath();
+  ctx.stroke();
+}
+
+function canvasLine(view, p0, p1) {
+  ctx.beginPath();
+  ctx.moveTo(view.x(p0.x), view.y(p0.y));
+  ctx.lineTo(view.x(p1.x), view.y(p1.y));
+  ctx.stroke();
+}
+
+function ellipsePath(view, a, b) {
+  ctx.beginPath();
+  ctx.ellipse(view.x(0), view.y(0), a * view.scale, b * view.scale, 0, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function circle(view, p, r, fill) {
+  ctx.beginPath();
+  ctx.arc(view.x(p.x), view.y(p.y), r, 0, Math.PI * 2);
+  if (fill) ctx.fill(); else ctx.stroke();
+}
+
+function drawText(view, text, p, color, align = 'left') {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText(text, view.x(p.x), view.y(p.y));
+  ctx.restore();
+}
+
+function drawGrid(view, w, h) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(90,125,170,0.12)';
+  ctx.lineWidth = 1;
+  const extent = Math.max(state.a, state.b) + 36;
+  for (let g = -156; g <= 156; g += 12) {
+    if (Math.abs(g) > extent) continue;
+    canvasLine(view, { x: g, y: -extent }, { x: g, y: extent });
+    canvasLine(view, { x: -extent, y: g }, { x: extent, y: g });
+  }
+  ctx.restore();
+}
+
+function drawAstroid(view, L) {
+  const pts = [];
+  for (let i = 0; i <= 720; i++) {
+    const t = Math.PI * 2 * i / 720;
+    pts.push(astroidPoint(L, t));
+  }
+  ctx.save();
+  ctx.strokeStyle = '#37d5e8';
+  ctx.lineWidth = 1.7;
+  ctx.globalAlpha = 0.88;
+  line(pts.map(p => ({ x: view.x(p.x), y: view.y(p.y) })), true);
+  ctx.restore();
+}
+
+function drawInvolute(view, L) {
+  const base = astroidInvoluteBranch(L);
+  const transforms = [
+    p => p,
+    p => ({ x: -p.x, y: p.y }),
+    p => ({ x: -p.x, y: -p.y }),
+    p => ({ x: p.x, y: -p.y })
+  ];
+  ctx.save();
+  ctx.strokeStyle = '#c99cff';
+  ctx.lineWidth = 1.15;
+  ctx.setLineDash([5, 4]);
+  ctx.globalAlpha = 0.72;
+  for (const fn of transforms) {
+    line(base.map(fn).map(p => ({ x: view.x(p.x), y: view.y(p.y) })));
+  }
+  ctx.restore();
+}
+
+function drawTracks(view, pose) {
+  const reach = pose.L + 18;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#506a91';
+  ctx.lineWidth = 8;
+  ctx.globalAlpha = 0.35;
+  canvasLine(view, { x: -reach, y: 0 }, { x: reach, y: 0 });
+  canvasLine(view, { x: 0, y: -reach }, { x: 0, y: reach });
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#8aa5c8';
+  ctx.lineWidth = 1.4;
+  canvasLine(view, { x: -reach, y: 0 }, { x: reach, y: 0 });
+  canvasLine(view, { x: 0, y: -reach }, { x: 0, y: reach });
+  ctx.restore();
+}
+
+function drawShuttles(view, pose) {
+  ctx.save();
+  ctx.fillStyle = '#ffbd59';
+  ctx.strokeStyle = '#2b210f';
+  ctx.lineWidth = 1;
+  const sx = 10 * view.scale;
+  const sy = 6 * view.scale;
+  for (const item of [
+    { p: pose.A, w: sx * 2, h: sy * 2, label: 'A x-shuttle' },
+    { p: pose.B, w: sy * 2, h: sx * 2, label: 'B y-shuttle' }
+  ]) {
+    const cx = view.x(item.p.x);
+    const cy = view.y(item.p.y);
+    ctx.beginPath();
+    ctx.roundRect(cx - item.w / 2, cy - item.h / 2, item.w, item.h, 4);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawConstruction(view, pose) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(157,176,206,0.45)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 5]);
+  canvasLine(view, pose.A, { x: pose.A.x, y: pose.L });
+  canvasLine(view, pose.B, { x: pose.L, y: pose.B.y });
+  canvasLine(view, { x: 0, y: 0 }, pose.P);
+  ctx.restore();
+}
+
+function drawArm(view, pose) {
+  const tail = 16;
+  const start = {
+    x: pose.P.x - tail * pose.e.x,
+    y: pose.P.y - tail * pose.e.y
+  };
+  const end = {
+    x: pose.B.x + tail * pose.e.x,
+    y: pose.B.y + tail * pose.e.y
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(117,224,167,0.28)';
+  ctx.lineWidth = 13;
+  canvasLine(view, start, end);
+  ctx.strokeStyle = '#75e0a7';
+  ctx.lineWidth = 4;
+  canvasLine(view, start, end);
+  ctx.restore();
+  return { start, end };
+}
+
+function drawFoci(view) {
+  const c = Math.sqrt(state.a * state.a - state.b * state.b);
+  ctx.save();
+  ctx.fillStyle = '#ffbd59';
+  ctx.strokeStyle = '#ffbd59';
+  ctx.lineWidth = 1.2;
+  for (const x of [-c, c]) {
+    circle(view, { x, y: 0 }, 4.5, true);
+    if (ui.showLabels.checked) drawText(view, x < 0 ? 'F−' : 'F+', { x, y: -5 }, '#ffbd59', 'center');
+  }
+  ctx.globalAlpha = 0.35;
+  canvasLine(view, { x: -c, y: 0 }, { x: c, y: 0 });
+  ctx.restore();
+}
+
+function drawTrace(view) {
+  if (state.trace.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = '#ff5f6d';
+  ctx.lineWidth = 2.3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  let started = false;
+  for (const p of state.trace) {
+    const q = { x: view.x(p.x), y: view.y(p.y) };
+    if (!started) { ctx.moveTo(q.x, q.y); started = true; }
+    else ctx.lineTo(q.x, q.y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function render() {
+  const { w, h } = resizeCanvas();
+  ctx.clearRect(0, 0, w, h);
+  const view = viewTransform(w, h);
+  const pose = poseAt(state.theta);
+
+  if (ui.showGrid.checked) drawGrid(view, w, h);
+  drawTracks(view, pose);
+
+  if (ui.showAstroid.checked) drawAstroid(view, pose.L);
+  if (ui.showInvolute.checked) drawInvolute(view, pose.L);
+  if (ui.showEllipse.checked) {
+    ctx.save();
+    ctx.strokeStyle = '#58a6ff';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([7, 5]);
+    ctx.globalAlpha = 0.8;
+    ellipsePath(view, state.a, state.b);
+    ctx.restore();
+  }
+  if (ui.showTrace.checked) drawTrace(view);
+  if (ui.showFoci.checked) drawFoci(view);
+  if (ui.showConstruction.checked) drawConstruction(view, pose);
+
+  drawArm(view, pose);
+  drawShuttles(view, pose);
+
+  ctx.save();
+  ctx.fillStyle = '#ff5f6d';
+  circle(view, pose.P, 5.8, true);
+  ctx.strokeStyle = '#fff2';
+  ctx.lineWidth = 2;
+  circle(view, pose.P, 9, false);
+  ctx.restore();
+
+  if (ui.showAstroid.checked) {
+    const contact = astroidPoint(pose.L, rad(state.theta));
+    ctx.save();
+    ctx.fillStyle = '#37d5e8';
+    circle(view, contact, 4, true);
+    ctx.restore();
+  }
+
+  if (ui.showLabels.checked) {
+    drawText(view, 'P pen', { x: pose.P.x + 4, y: pose.P.y + 3 }, '#ff8d98');
+    drawText(view, 'A', { x: pose.A.x + 3, y: pose.A.y + 7 }, '#ffca7a');
+    drawText(view, 'B', { x: pose.B.x + 3, y: pose.B.y + 7 }, '#ffca7a');
+    drawText(view, 'x track', { x: pose.L + 7, y: -3 }, '#9db0ce');
+    drawText(view, 'y track', { x: 4, y: pose.L + 9 }, '#9db0ce');
+  }
+
+  const residual = ellipseResidual(pose.P, state.a, state.b);
+  const pivotDist = Math.hypot(pose.B.x - pose.A.x, pose.B.y - pose.A.y);
+  updateReadouts(residual, Math.abs(pivotDist - pose.L));
+}
+
+function updateReadouts(residual, barError) {
+  const L = state.a - state.b;
+  const c = Math.sqrt(state.a * state.a - state.b * state.b);
+  const ecc = Math.sqrt(1 - (state.b * state.b) / (state.a * state.a));
+  ui.aOut.value = state.a + ' mm';
+  ui.bOut.value = state.b + ' mm';
+  ui.thetaOut.value = fmt(state.theta, 1) + '°';
+  ui.speedOut.value = state.speed + '°/s';
+  ui.lRead.textContent = fmt(L, 0) + ' mm';
+  ui.distRead.textContent = fmt(state.b, 0) + ' / ' + fmt(state.a, 0) + ' mm';
+  ui.eRead.textContent = fmt(ecc, 6);
+  ui.cRead.textContent = fmt(c, 6) + ' mm';
+  ui.fRead.textContent = '(±' + fmt(c, 3) + ', 0) mm';
+  ui.barRead.textContent = sci(barError) + ' mm';
+  ui.residualRead.textContent = sci(residual);
+}
+
+function clearTrace() {
+  state.trace.length = 0;
+}
+
+function addTracePoint() {
+  const p = poseAt(state.theta).P;
+  const previous = state.trace[state.trace.length - 1];
+  if (!previous || Math.hypot(previous.x - p.x, previous.y - p.y) > 0.02) {
+    state.trace.push({ x: p.x, y: p.y });
+    if (state.trace.length > 2400) state.trace.splice(0, state.trace.length - 2400);
+  }
+}
+
+function setTheta(theta) {
+  state.theta = ((theta % 360) + 360) % 360;
+  ui.theta.value = state.theta;
+}
+
+function syncParameters() {
+  state.a = Number(ui.a.value);
+  state.b = Number(ui.b.value);
+  if (state.a - state.b < 12) {
+    state.b = state.a - 12;
+    ui.b.value = state.b;
+  }
+  state.speed = Number(ui.speed.value);
+  clearTrace();
+  render();
+}
+
+function updateDemo(elapsed) {
+  const duration = 30000;
+  const frac = clamp(elapsed / duration, 0, 1);
+  const theta = frac * 720;
+  setTheta(theta);
+  addTracePoint();
+  let phase = 'Perpendicular tracks: A and B remain constrained to orthogonal axes.';
+  if (elapsed >= 5000 && elapsed < 12000) phase = 'The rigid indexed bar keeps the pivot spacing L constant while the shuttles slide.';
+  if (elapsed >= 12000 && elapsed < 21000) phase = 'The red pen point closes exactly on the blue ellipse, not approximately.';
+  if (elapsed >= 21000 && elapsed < 26500) phase = 'The cyan astroid is the envelope of the moving pivot segment AB.';
+  if (elapsed >= 26500) phase = 'Final readout: ellipse residual, eccentricity, foci, and pivot-length error remain visible.';
+  ui.demoText.textContent = phase;
+  ui.demoProgress.style.width = (frac * 100).toFixed(2) + '%';
+  if (elapsed >= duration) {
+    endDemo(true);
+  }
+}
+
+function startDemo() {
+  clearTrace();
+  state.demo = { start: performance.now() };
+  state.playing = false;
+  state.demoCompleted = false;
+  ui.play.textContent = 'Resume motion';
+  ui.demo.disabled = true;
+  ui.cancelDemo.disabled = false;
+  ui.replayDemo.disabled = true;
+  ui.demoBanner.classList.add('active');
+  ui.demoTitle.textContent = '30 second judge demo running';
+  ui.demoProgress.style.width = '0%';
+}
+
+function endDemo(completed) {
+  state.demo = null;
+  state.demoCompleted = completed;
+  ui.demo.disabled = false;
+  ui.cancelDemo.disabled = true;
+  ui.replayDemo.disabled = !completed;
+  ui.demoBanner.classList.remove('active');
+  if (completed) {
+    ui.demoTitle.textContent = '30 second judge demo complete';
+  }
+}
+
+function animate(now) {
+  const dt = Math.min(0.08, (now - state.lastTime) / 1000);
+  state.lastTime = now;
+  if (state.demo) {
+    updateDemo(now - state.demo.start);
+  } else if (state.playing) {
+    setTheta(state.theta + state.speed * dt);
+    addTracePoint();
+  }
+  render();
+  requestAnimationFrame(animate);
+}
+
+function svgEscape(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function exportSvg() {
+  const width = 1000;
+  const height = 720;
+  const margin = 58;
+  const xExtent = state.a + 28;
+  const yExtent = Math.max(state.b + 28, state.a - state.b + 34);
+  const scale = Math.min((width - 2 * margin) / (2 * xExtent), (height - 2 * margin) / (2 * yExtent));
+  const X = x => width / 2 + x * scale;
+  const Y = y => height / 2 - y * scale;
+  const pose = poseAt(state.theta);
+  const L = state.a - state.b;
+  const c = Math.sqrt(state.a * state.a - state.b * state.b);
+  const parts = [];
+  parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">');
+  parts.push('<rect width="100%" height="100%" fill="#08111f"/>');
+  parts.push('<text x="32" y="38" fill="#e8f0ff" font-family="system-ui,sans-serif" font-size="24">EllipsographLab trammel construction</text>');
+  parts.push('<text x="32" y="62" fill="#9db0ff" font-family="system-ui,sans-serif" font-size="13">a=' + state.a + ' mm, b=' + state.b + ' mm, L=' + L + ' mm, t=' + fmt(state.theta, 1) + '°; offline local SVG export</text>');
+  parts.push('<line x1="' + X(-L - 18) + '" y1="' + Y(0) + '" x2="' + X(L + 18) + '" y2="' + Y(0) + '" stroke="#8aa5c8" stroke-width="2"/>');
+  parts.push('<line x1="' + X(0) + '" y1="' + Y(-L - 18) + '" x2="' + X(0) + '" y2="' + Y(L + 18) + '" stroke="#8aa5c8" stroke-width="2"/>');
+  let d = '';
+  for (let i = 0; i <= 720; i++) {
+    const t = Math.PI * 2 * i / 720;
+    const p = astroidPoint(L, t);
+    d += (i ? ' L' : 'M') + X(p.x).toFixed(3) + ' ' + Y(p.y).toFixed(3);
+  }
+  parts.push('<path d="' + d + ' Z" fill="none" stroke="#37d5e8" stroke-width="1.6"/>');
+  parts.push('<ellipse cx="' + X(0) + '" cy="' + Y(0) + '" rx="' + state.a * scale + '" ry="' + state.b * scale + '" fill="none" stroke="#58a6ff" stroke-width="2" stroke-dasharray="8 6"/>');
+  parts.push('<line x1="' + X(pose.P.x) + '" y1="' + Y(pose.P.y) + '" x2="' + X(pose.B.x) + '" y2="' + Y(pose.B.y) + '" stroke="#75e0a7" stroke-width="5" stroke-linecap="round"/>');
+  for (const item of [
+    { p: pose.A, name: 'A' }, { p: pose.B, name: 'B' }, { p: pose.P, name: 'P' }
+  ]) {
+    const color = item.name === 'P' ? '#ff5f6d' : '#ffbd59';
+    parts.push('<circle cx="' + X(item.p.x) + '" cy="' + Y(item.p.y) + '" r="6" fill="' + color + '"/>');
+    parts.push('<text x="' + (X(item.p.x) + 9) + '" y="' + (Y(item.p.y) - 8) + '" fill="' + color + '" font-family="system-ui,sans-serif" font-size="14">' + item.name + '</text>');
+  }
+  for (const x of [-c, c]) {
+    parts.push('<circle cx="' + X(x) + '" cy="' + Y(0) + '" r="5" fill="#ffbd59"/>');
+  }
+  const equation = '(x/' + state.a + ')^2 + (y/' + state.b + ')^2 = 1; e=' + fmt(Math.sqrt(1 - state.b * state.b / (state.a * state.a)), 6) + '; c=' + fmt(c, 6) + ' mm';
+  parts.push('<text x="32" y="' + (height - 32) + '" fill="#e8f0ff" font-family="monospace" font-size="16">' + svgEscape(equation) + '</text>');
+  parts.push('</svg>');
+  const blob = new Blob([parts.join('\n')], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'ellipsograph-a' + state.a + '-b' + state.b + '.svg';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+for (const input of [ui.a, ui.b]) input.addEventListener('input', syncParameters);
+ui.speed.addEventListener('input', () => { state.speed = Number(ui.speed.value); render(); });
+ui.theta.addEventListener('input', () => {
+  state.theta = Number(ui.theta.value);
+  state.playing = false;
+  ui.play.textContent = 'Resume motion';
+  addTracePoint();
+  render();
+});
+ui.play.addEventListener('click', () => {
+  state.playing = !state.playing;
+  ui.play.textContent = state.playing ? 'Pause motion' : 'Resume motion';
+});
+ui.resetTrace.addEventListener('click', () => { clearTrace(); render(); });
+ui.demo.addEventListener('click', startDemo);
+ui.replayDemo.addEventListener('click', startDemo);
+ui.cancelDemo.addEventListener('click', () => endDemo(false));
+ui.exportButton.addEventListener('click', exportSvg);
+for (const id of layerIds) ui[id].addEventListener('change', render);
+window.addEventListener('resize', render);
+
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    this.moveTo(x + rr, y);
+    this.arcTo(x + w, y, x + w, y + h, rr);
+    this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr);
+    this.arcTo(x, y, x + w, y, rr);
+    return this;
+  };
+}
+
+syncParameters();
+state.lastTime = performance.now();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
