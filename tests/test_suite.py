@@ -88,7 +88,7 @@ def manifold_report(triangles):
 
 
 class ExactKinematicsTests(unittest.TestCase):
-    def test_exact_ellipse_locus_error_below_one_picometre_over_360_poses(self):
+    def test_exact_ellipse_locus_error_below_1e_minus_12_mm_over_360_poses(self):
         max_position_error = 0.0
         max_equation_error = 0.0
         for theta_deg in range(360):

@@ -624,10 +624,13 @@ function endDemo(completed) {
   state.demoCompleted = completed;
   ui.demo.disabled = false;
   ui.cancelDemo.disabled = true;
-  ui.replayDemo.disabled = !completed;
-  ui.demoBanner.classList.remove('active');
+  ui.replayDemo.disabled = false;
   if (completed) {
     ui.demoTitle.textContent = '30 second judge demo complete';
+    ui.demoText.textContent = 'Replay is available, or inspect the completed trace and exactness readouts.';
+    ui.demoProgress.style.width = '100%';
+  } else {
+    ui.demoBanner.classList.remove('active');
   }
 }
 
